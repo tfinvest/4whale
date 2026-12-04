@@ -1,0 +1,22 @@
+{
+  "name": "4whale-agent-id-hackathon",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node dev.mjs",
+    "dev:api": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "compile:contract": "solcjs --bin --abi contracts/WhaleProfileRegistry.sol -o artifacts/contract"
+  },
+  "dependencies": {
+    "viem": "^2.21.0",
+    "ws": "^8.21.0"
+  },
+  "devDependencies": {
+    "solc": "0.8.30",
+    "vite": "^6.0.0"
+  }
+}
