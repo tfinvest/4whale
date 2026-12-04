@@ -20,8 +20,10 @@
 - [x] Add exchange catalyst feed: Binance real-time announcement WebSocket, Upbit announcement WebSocket, and public Binance Futures contract-status checks. Binance and Upbit push feeds require separate exchange API credentials; they remain visibly marked as needing keys until configured.
 - [x] Configure the user's Binance Web3 API key/secret locally and confirm real BNB Chain results (live scan verified on 2026-12-03; `.env` is ignored by Git).
 - [x] Build the production frontend and compile the Agent ID gated registry contract locally.
-- [ ] Deploy contract to BNB Chain and verify/publish source on BscScan.
-- [ ] Add deployed contract address to the frontend environment and redeploy the website.
+- [x] Deploy `WhaleProfileRegistry` to BNB Smart Chain mainnet at `0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c` (transaction `0xb968ea2a112c42355b6da22472b61639639b9a12a54ebca7933365a54e911bf4`, block `137350966`).
+- [ ] Verify and publish the contract source on BscScan.
+- [x] Configure `VITE_4WHALE_CONTRACT=0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c` locally and rebuild the frontend.
+- [ ] Deploy the refreshed website to a durable host and set server-side API secrets.
 - [ ] Test with the owner's Agent ID wallet and confirm the on-chain profile event.
 - [ ] Invite real Agent ID holders to use the product and interact with the contract; no fabricated or incentivized wash volume.
 - [ ] Submit the project, website, contract address and Agent ID usage description through the official form before the deadline.
@@ -32,12 +34,13 @@
 2. Run `pnpm dev`. The server ranks up to five Binance Alpha tokens by positive 24-hour price change and scans their Whale Holder / Smart Money activity. It selects the top five wallets and auto-follows the highest net buyer.
 3. For the fastest exchange catalysts, configure a separate read-only Binance Exchange API key for the official announcements WebSocket and an Upbit API key for its announcement WebSocket. Binance Futures live contracts are also checked through a public endpoint every 20 seconds. Never grant trading or withdrawal permissions to announcement-feed keys.
 4. Confirm real API responses and inspect the source transactions before presenting the feed. This provider-based detector covers the selected top-growing Alpha tokens; it does not independently reconstruct all swaps or verify wallet profitability.
-5. Compile and deploy the contract from a wallet controlled by the submitter. Constructor argument: official Agent ID contract `0x60b9262456de011f7d15a54cdd8c48baaa8b022f`.
-6. Verify source and compiler settings on BscScan; publish the repository source.
-7. Set `VITE_4WHALE_CONTRACT`, build and host the app with `pnpm start`, then use a wallet holding Agent ID to save a real profile.
-8. Check that the profile transaction and `WatchlistSaved` event are visible on BscScan. Include the deployed contract address in the project submission.
-9. Share the live dApp with genuine Agent ID holders and monitor distinct holders and transactions. Innovation Award requires 30 Agent ID addresses to interact with submitted contracts during the submission period.
-10. Submit well before **2026-12-09 08:00 UTC (15:00 Vietnam time)**. Keep the source and deployment available during review.
+5. `WhaleProfileRegistry` is deployed at `0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c` on BNB Smart Chain mainnet. Constructor argument: official Agent ID contract `0x60b9262456de011f7d15a54cdd8c48baaa8b022f`. Transaction: `0xb968ea2a112c42355b6da22472b61639639b9a12a54ebca7933365a54e911bf4`.
+6. Verify the contract source and compiler settings on BscScan.
+7. Publish any source or deployment updates to the public repository.
+8. Set `VITE_4WHALE_CONTRACT` on the production host, build and run the app with `pnpm start`, then use a wallet holding Agent ID to save a real profile.
+9. Check that the profile transaction and `WatchlistSaved` event are visible on BscScan. Include the deployed contract address in the project submission.
+10. Share the live dApp with genuine Agent ID holders and monitor distinct holders and transactions. Innovation Award requires 30 Agent ID addresses to interact with submitted contracts during the submission period.
+11. Submit well before **2026-12-09 08:00 UTC (15:00 Vietnam time)**. Keep the source and deployment available during review.
 
 ## Demo walkthrough
 
