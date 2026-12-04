@@ -46,6 +46,12 @@ pnpm start
 
 `pnpm start` serves the built dashboard and `/api` from one process. Supply the Binance key/secret as server environment variables on the host; do not put them in `VITE_*` variables.
 
+## Deploy a public demo
+
+The root [`render.yaml`](render.yaml) defines a Render Node web service that builds and serves the dashboard and API together. Create a Blueprint from the public `tfinvest/4whale` repository and enter `BNB_WEB3_API_KEY` and `BNB_WEB3_API_SECRET` directly in Render's secret fields during setup. The contract address is already configured in the Blueprint. Optional Binance announcement and Upbit keys can be added as server environment variables later; the related feeds stay inactive until those keys exist.
+
+The Blueprint uses Render's free service plan so setup does not incur a hosting charge. Free services sleep after 15 minutes without incoming traffic and may take about a minute to wake, so the first visit after inactivity can be slow. See [Render free service limits](https://render.com/docs/free).
+
 Useful commands:
 
 ```sh
@@ -75,3 +81,5 @@ The registry has no token approvals and cannot move assets. The browser requires
 - [Upbit announcement WebSocket](https://docs.upbit.com/kr/reference/websocket-announcement)
 - [Official hackathon rules](https://www.binance.com/en-KZ/support/announcement/detail/95f5dbe0ea674a48a739b59e046648bf)
 - [Agentic Wallet documentation](https://web3.binance.com/en/dev-docs/products/agentic-wallet/introduction)
+- [Render Blueprint reference](https://render.com/docs/blueprint-spec)
+- [Render Node deployment guide](https://render.com/docs/deploy-node-express-app)
