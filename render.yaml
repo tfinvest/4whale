@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: 4whale
+    runtime: node
+    plan: free
+    buildCommand: pnpm install --frozen-lockfile && pnpm run build
+    startCommand: pnpm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: VITE_4WHALE_CONTRACT
+        value: 0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c
+      - key: BNB_WEB3_API_KEY
+        sync: false
+      - key: BNB_WEB3_API_SECRET
+        sync: false
