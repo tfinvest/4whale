@@ -37,7 +37,7 @@ The command starts the Vite dashboard on port 5173 and a local API server on por
 
 To enable Upbit's real-time notices, create an Upbit API key with announcement WebSocket access and set `UPBIT_REGION`, `UPBIT_ACCESS_KEY`, and `UPBIT_SECRET_KEY` in `.env`. For Binance's real-time announcement stream, add a separate Binance Exchange API key and secret as `BINANCE_ANNOUNCEMENT_API_KEY` and `BINANCE_ANNOUNCEMENT_API_SECRET`. Read-only access is sufficient; the product does not use trading or withdrawal permissions. The Binance Web3 credentials do not substitute for this Exchange API key. Keep every key server-side. The Binance Futures exchange-info fallback is public and needs no key.
 
-For production, set `VITE_4WHALE_CONTRACT` before building if the registry is deployed, then build and run the same-origin Node server:
+The registry is deployed on BNB Smart Chain mainnet at `0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c`. Set `VITE_4WHALE_CONTRACT=0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c` in the production environment before building, then run the same-origin Node server:
 
 ```sh
 pnpm build
@@ -54,7 +54,7 @@ pnpm compile:contract
 
 ## Agent ID profile
 
-`contracts/WhaleProfileRegistry.sol` checks the official Agent ID NFT `balanceOf(msg.sender)` before saving a profile. Deploy it to BNB Smart Chain with constructor argument `0x60b9262456de011f7d15a54cdd8c48baaa8b022f`, verify and publish the exact source on BscScan, then set `VITE_4WHALE_CONTRACT` in `.env` and rebuild the frontend.
+`contracts/WhaleProfileRegistry.sol` checks the official Agent ID NFT `balanceOf(msg.sender)` before saving a profile. It is deployed at [`0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c`](https://bscscan.com/address/0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c) with constructor argument `0x60b9262456de011f7d15a54cdd8c48baaa8b022f`. Deployment transaction: [`0xb968ea2a112c42355b6da22472b61639639b9a12a54ebca7933365a54e911bf4`](https://bscscan.com/tx/0xb968ea2a112c42355b6da22472b61639639b9a12a54ebca7933365a54e911bf4). Source verification on BscScan is still pending.
 
 The registry has no token approvals and cannot move assets. The browser requires the user to approve the profile transaction in their wallet. Trading remains a manual decision; the product does not request a seed phrase or private key.
 
@@ -62,8 +62,8 @@ The registry has no token approvals and cannot move assets. The browser requires
 
 - The Binance Web3 API adapter, top-five positive-growth Binance Alpha scan, five-wallet candidate watchlist, auto-selected wallet activity panel, Binance real-time announcement stream, Upbit/Binance Futures catalyst feeds, and Agent ID-gated registry source are implemented. Binance and Upbit WebSocket feeds stay inactive until their optional exchange API credentials are configured.
 - The local Binance Web3 API key and secret are configured in the ignored `.env`; a live BNB Chain scan was confirmed on 2026-12-03. Never include `.env` in a public repository or submission bundle.
-- `pnpm run build` and `pnpm run compile:contract` both complete locally. The registry still needs deployment and source verification on BNB Chain.
-- The source is published at [github.com/tfinvest/4whale](https://github.com/tfinvest/4whale). The public demo URL is temporary; a durable host, contract deployment/verification, and a real Agent ID profile interaction remain before submission.
+- `pnpm run build` and `pnpm run compile:contract` complete locally. The registry is deployed on BNB Smart Chain; the deployed code and Agent ID constructor address were confirmed on-chain. BscScan source verification is still pending.
+- The source is published at [github.com/tfinvest/4whale](https://github.com/tfinvest/4whale). The public demo URL is temporary; a durable host, BscScan source verification, and a real Agent ID profile interaction remain before submission.
 - The Innovation Award requires at least 30 distinct Agent ID addresses to interact with the submitted contract during the submission window. Do not fabricate or incentivize wash activity.
 
 ## Links
