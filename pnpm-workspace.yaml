@@ -1,0 +1,6 @@
+allowBuilds:
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@rollup/wasm-node@4.69.3'
+overrides:
+  rollup: npm:@rollup/wasm-node@4.69.3
