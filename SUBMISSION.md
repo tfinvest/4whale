@@ -23,6 +23,7 @@
 - [x] Deploy `WhaleProfileRegistry` to BNB Smart Chain mainnet at `0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c` (transaction `0xb968ea2a112c42355b6da22472b61639639b9a12a54ebca7933365a54e911bf4`, block `137350966`).
 - [x] Verify and publish the contract source on BscScan; exact bytecode and ABI match confirmed with Solidity `v0.8.30+commit.73712a01`, optimization disabled, and MIT license.
 - [x] Configure `VITE_4WHALE_CONTRACT=0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c` locally and rebuild the frontend.
+- [x] Prepare a Render Blueprint for a single-process Node deployment; API credentials are marked as dashboard-only secrets.
 - [ ] Deploy the refreshed website to a durable host and set server-side API secrets.
 - [ ] Test with the owner's Agent ID wallet and confirm the on-chain profile event.
 - [ ] Invite real Agent ID holders to use the product and interact with the contract; no fabricated or incentivized wash volume.
@@ -60,7 +61,7 @@
 - **Solution:** 4Whale combines Binance-tagged wallet trades with net-inflow and liquidity filters, prioritizes verified Binance Alpha tokens, records a user's watchlist and risk limits on-chain, and leaves every trade decision with the user.
 - **Agent ID use:** The Agent ID NFT is checked by the registry contract on every profile creation/update. Only its holder can register a watchlist and thresholds.
 - **Contracts:** `WhaleProfileRegistry` on BNB Smart Chain: `0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c` ([verified source](https://bscscan.com/address/0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c#code)).
-- **Website:** Add a stable hosted URL before submission. A temporary demo tunnel is available in the project conversation, but it is not a permanent hosting URL.
+- **Website:** Deploy the Render Blueprint and add its URL before submission. The current Cloudflare quick-tunnel URL is temporary.
 - **Source:** https://github.com/tfinvest/4whale
 - **Risk disclosure:** Signals may be delayed or wrong; wallet behavior does not predict future returns. Users must inspect each signal and confirm any trade themselves.
 
