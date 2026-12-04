@@ -1,0 +1,77 @@
+# 4Whale
+
+4Whale discovers recent tagged-wallet activity on BNB Chain and turns positive net buys into evidence-backed signals. It uses Binance Web3 API classifications for **Whale Holder** and **Smart Money** wallets. Agent ID holders can save a watchlist and risk cap on-chain; the app does not place trades or custody assets.
+
+## Live data flow
+
+1. The Node server requests Binance Web3's BNB Chain hot-token feed ranked by 24-hour price change, then keeps positively performing tokens carrying Binance's `alpha` tag. It applies minimum liquidity and volume filters and shows up to five leaders.
+2. It requests trades for those five tokens from Binance-tagged Whale Holder and Smart Money addresses, calculates 24-hour net buys, and shows up to five wallets with qualifying positive buys.
+3. The dashboard auto-selects the top net-buy wallet, queries its recent trades directly across the tracked tokens, and fills the editable watchlist with the five candidates. Wallet scans refresh every 60 seconds; the browser polls listing catalysts every 15 seconds. Signals link to BscScan.
+4. The catalysts feed listens to the official Binance Announcements WebSocket for real-time English notices, and to the Upbit announcement WebSocket for listings, delistings, and risk notices. It also polls Binance USDⓈ-M Futures `exchangeInfo` every 20 seconds as a fallback that confirms when a USDT perpetual is live.
+
+The scan uses Binance's tags and API coverage; it does not independently prove that an address is a skilled trader or reconstruct every swap on-chain. The feed can be incomplete or delayed. Current defaults show up to five Alpha tokens with positive 24-hour change, at least $50,000 liquidity, and at least $10,000 24-hour volume. Wallet candidates need at least $100 net buys per token so the dashboard can fill five addresses when available; the separate main-signal feed keeps a $500 threshold (`BNB_WHALE_MIN_SIGNAL_NET_BUY_USD`). `BTW` and `ARIA` are highlighted only if they appear in the live ranking. Binance Futures detection confirms a contract is live and can lag its original announcement. Set scan limits in `.env`.
+
+## Run locally
+
+Requirements: Node.js 22+ and pnpm.
+
+```sh
+pnpm install
+cp .env.example .env
+```
+
+Create a Binance Web3 API project in the [Developer Portal](https://web3.binance.com/en/dev-docs/authentication), then put its API key and secret in the local `.env`:
+
+```dotenv
+BNB_WEB3_API_KEY=your-api-key
+BNB_WEB3_API_SECRET=your-secret
+```
+
+Keep `.env` private and do not paste the secret into chat or commit it. Restart the development server after changing the file:
+
+```sh
+pnpm dev
+```
+
+The command starts the Vite dashboard on port 5173 and a local API server on port 8787. The browser sends `/api` requests through Vite; Binance credentials stay in the server process and are never sent to the browser. Without credentials, the dashboard clearly shows that API setup is required and does not display fabricated whale data.
+
+To enable Upbit's real-time notices, create an Upbit API key with announcement WebSocket access and set `UPBIT_REGION`, `UPBIT_ACCESS_KEY`, and `UPBIT_SECRET_KEY` in `.env`. For Binance's real-time announcement stream, add a separate Binance Exchange API key and secret as `BINANCE_ANNOUNCEMENT_API_KEY` and `BINANCE_ANNOUNCEMENT_API_SECRET`. Read-only access is sufficient; the product does not use trading or withdrawal permissions. The Binance Web3 credentials do not substitute for this Exchange API key. Keep every key server-side. The Binance Futures exchange-info fallback is public and needs no key.
+
+For production, set `VITE_4WHALE_CONTRACT` before building if the registry is deployed, then build and run the same-origin Node server:
+
+```sh
+pnpm build
+pnpm start
+```
+
+`pnpm start` serves the built dashboard and `/api` from one process. Supply the Binance key/secret as server environment variables on the host; do not put them in `VITE_*` variables.
+
+Useful commands:
+
+```sh
+pnpm compile:contract
+```
+
+## Agent ID profile
+
+`contracts/WhaleProfileRegistry.sol` checks the official Agent ID NFT `balanceOf(msg.sender)` before saving a profile. Deploy it to BNB Smart Chain with constructor argument `0x60b9262456de011f7d15a54cdd8c48baaa8b022f`, verify and publish the exact source on BscScan, then set `VITE_4WHALE_CONTRACT` in `.env` and rebuild the frontend.
+
+The registry has no token approvals and cannot move assets. The browser requires the user to approve the profile transaction in their wallet. Trading remains a manual decision; the product does not request a seed phrase or private key.
+
+## Competition status
+
+- The Binance Web3 API adapter, top-five positive-growth Binance Alpha scan, five-wallet candidate watchlist, auto-selected wallet activity panel, Binance real-time announcement stream, Upbit/Binance Futures catalyst feeds, and Agent ID-gated registry source are implemented. Binance and Upbit WebSocket feeds stay inactive until their optional exchange API credentials are configured.
+- The local Binance Web3 API key and secret are configured in the ignored `.env`; a live BNB Chain scan was confirmed on 2026-12-03. Never include `.env` in a public repository or submission bundle.
+- `pnpm run build` and `pnpm run compile:contract` both complete locally. The registry still needs deployment and source verification on BNB Chain.
+- The source is published at [github.com/tfinvest/4whale](https://github.com/tfinvest/4whale). The public demo URL is temporary; a durable host, contract deployment/verification, and a real Agent ID profile interaction remain before submission.
+- The Innovation Award requires at least 30 distinct Agent ID addresses to interact with the submitted contract during the submission window. Do not fabricate or incentivize wash activity.
+
+## Links
+
+- [Binance Web3 API authentication](https://web3.binance.com/en/dev-docs/authentication)
+- [Binance Web3 API market data reference](https://web3.binance.com/en/dev-docs/catalog/web3-wallet/api/rest-api/general-data)
+- [Binance Announcements WebSocket docs](https://developers.binance.com/en/docs/products/announcements/announcement)
+- [Binance Announcements WebSocket connection and signing](https://developers.binance.com/en/docs/products/announcements/general-info)
+- [Upbit announcement WebSocket](https://docs.upbit.com/kr/reference/websocket-announcement)
+- [Official hackathon rules](https://www.binance.com/en-KZ/support/announcement/detail/95f5dbe0ea674a48a739b59e046648bf)
+- [Agentic Wallet documentation](https://web3.binance.com/en/dev-docs/products/agentic-wallet/introduction)
