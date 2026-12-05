@@ -115,7 +115,10 @@ function catalystCard(event) {
     ? `<span class="catalyst-match">Matches ${escapeHtml(event.alphaSymbols.join(', '))}</span>`
     : '';
   const summary = event.summary ? `<p>${escapeHtml(event.summary)}</p>` : '';
-  return `<article class="catalyst-card"><div class="catalyst-meta"><span class="catalyst-source">${escapeHtml(event.source)} · ${escapeHtml(event.kind)}</span><time>${timeAgo(event.publishedAt)}</time></div><h3><a href="${escapeHtml(event.url)}" target="_blank" rel="noreferrer">${escapeHtml(event.title)} ↗</a></h3>${summary}<div class="catalyst-foot">${matches}<span>${new Date(event.publishedAt).toLocaleString()}</span></div></article>`;
+  const reference = event.referenceUrl
+    ? `<a class="catalyst-reference" href="${escapeHtml(event.referenceUrl)}" target="_blank" rel="noreferrer">Exchange notice ↗</a>`
+    : '';
+  return `<article class="catalyst-card"><div class="catalyst-meta"><span class="catalyst-source">${escapeHtml(event.source)} · ${escapeHtml(event.kind)}</span><time>${timeAgo(event.publishedAt)}</time></div><h3><a href="${escapeHtml(event.url)}" target="_blank" rel="noreferrer">${escapeHtml(event.title)} ↗</a></h3>${summary}<div class="catalyst-foot">${matches}${reference}<span>${new Date(event.publishedAt).toLocaleString()}</span></div></article>`;
 }
 function newsSourceLabel(source, name) {
   if (!source) return `${name} · checking`;
@@ -160,6 +163,7 @@ function renderNewsSection() {
   const upbit = newsSources.upbit;
   const binanceAnnouncements = newsSources.binanceAnnouncements;
   const futures = newsSources.binanceFutures;
+  const telegram = newsSources.telegram;
   const updated = newsUpdatedAt ? `Updated ${new Date(newsUpdatedAt).toLocaleTimeString()}` : 'Waiting for first check';
   const upbitDetail = upbit?.status === 'key_required'
     ? 'Add an Upbit API key with announcement WebSocket access to enable real-time notices.'
@@ -172,8 +176,9 @@ function renderNewsSection() {
   const binanceAnnouncementDetail = binanceAnnouncements?.status === 'key_required'
     ? 'Add a separate Binance Exchange API key and secret to .env for real-time listing announcements.'
     : binanceAnnouncements?.message || 'Connecting to the official Binance announcement stream.';
+  const telegramDetail = telegram?.message || 'Checking the public Telegram channel for new listing alerts.';
   const empty = newsState === 'loading' ? newsMessage : newsEvents.length ? '' : 'No new listing, delisting, or risk notices were found in the recent feed window.';
-  return `<section id="catalysts" class="section catalyst-section"><div class="section-head"><div><div class="eyebrow">OFFICIAL EXCHANGE CATALYSTS</div><h2>Listings & market-moving notices</h2><p>Real-time Binance announcements, Upbit listing/delisting notices, and newly live Binance USDT perpetuals. Events matching the five Alpha movers are marked.</p></div><button class="subtle" id="refresh-news">↻ Refresh news</button></div><div class="news-sources"><div><span class="source-dot ${upbit?.status === 'connected' ? 'is-live' : ''}"></span><strong>${escapeHtml(newsSourceLabel(upbit, 'Upbit'))}</strong><small>${escapeHtml(upbitDetail)}</small></div><div><span class="source-dot ${binanceAnnouncements?.status === 'connected' ? 'is-live' : ''}"></span><strong>${escapeHtml(newsSourceLabel(binanceAnnouncements, 'Binance Announcements'))}</strong><small>${escapeHtml(binanceAnnouncementDetail)}</small></div><div><span class="source-dot ${futures?.status === 'connected' ? 'is-live' : ''}"></span><strong>${escapeHtml(newsSourceLabel(futures, 'Binance Futures'))}</strong><small>${escapeHtml(futuresDetail)}</small></div></div><div class="catalyst-grid">${newsEvents.length ? newsEvents.map(catalystCard).join('') : `<div class="empty-state">${escapeHtml(empty || newsMessage)}</div>`}</div><div class="catalyst-refresh">${escapeHtml(updated)} · The browser refreshes the feed every 15 seconds; Binance announcement updates arrive over WebSocket.</div></section>`;
+  return `<section id="catalysts" class="section catalyst-section"><div class="section-head"><div><div class="eyebrow">LIVE LISTING CATALYSTS</div><h2>Listings & market-moving notices</h2><p>Official exchange notices, newly live Binance USDT perpetuals, and public New Listings Feed alerts. Telegram cards link to the original post and include an exchange notice when available; verify community alerts before acting.</p></div><button class="subtle" id="refresh-news">↻ Refresh news</button></div><div class="news-sources"><div><span class="source-dot ${telegram?.status === 'connected' ? 'is-live' : ''}"></span><strong>${escapeHtml(newsSourceLabel(telegram, 'Telegram · New Listings Feed'))}</strong><small>${escapeHtml(telegramDetail)}</small></div><div><span class="source-dot ${upbit?.status === 'connected' ? 'is-live' : ''}"></span><strong>${escapeHtml(newsSourceLabel(upbit, 'Upbit'))}</strong><small>${escapeHtml(upbitDetail)}</small></div><div><span class="source-dot ${binanceAnnouncements?.status === 'connected' ? 'is-live' : ''}"></span><strong>${escapeHtml(newsSourceLabel(binanceAnnouncements, 'Binance Announcements'))}</strong><small>${escapeHtml(binanceAnnouncementDetail)}</small></div><div><span class="source-dot ${futures?.status === 'connected' ? 'is-live' : ''}"></span><strong>${escapeHtml(newsSourceLabel(futures, 'Binance Futures'))}</strong><small>${escapeHtml(futuresDetail)}</small></div></div><div class="catalyst-grid">${newsEvents.length ? newsEvents.map(catalystCard).join('') : `<div class="empty-state">${escapeHtml(empty || newsMessage)}</div>`}</div><div class="catalyst-refresh">${escapeHtml(updated)} · The browser refreshes every 15 seconds; the public Telegram page is polled every 30 seconds and Binance announcements arrive over WebSocket.</div></section>`;
 }
 function render() {
   const netFlow = signals.reduce((sum, signal) => sum + Number(signal.netBuyUsd || 0), 0);
