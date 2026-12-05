@@ -17,7 +17,7 @@
 - [x] Replace hardcoded sample wallets/signals with Binance Web3 API data, evidence links, and a top-wallet auto-follow panel.
 - [x] Prioritize verified Binance Alpha tokens; default symbol searches are BTW and ARIA.
 - [x] Show up to five positively performing Binance Alpha tokens and the top five tagged-wallet buyers.
-- [x] Add exchange catalyst feed: Binance real-time announcement WebSocket, Upbit announcement WebSocket, and public Binance Futures contract-status checks. Binance and Upbit push feeds require separate exchange API credentials; they remain visibly marked as needing keys until configured.
+- [x] Add listing catalyst feeds: official Binance announcement WebSocket, Upbit announcement WebSocket, public Binance Futures contract-status checks, and a 30-second poll of the public New Listings Feed Telegram channel. Telegram cards link to the channel post and an exchange notice when available; the dashboard labels this community source separately from official feeds. Binance and Upbit push feeds require separate exchange API credentials and remain visibly marked as needing keys until configured.
 - [x] Configure the user's Binance Web3 API key/secret locally and confirm real BNB Chain results (live scan verified on 2026-12-03; `.env` is ignored by Git).
 - [x] Build the production frontend and compile the Agent ID gated registry contract locally.
 - [x] Deploy `WhaleProfileRegistry` to BNB Smart Chain mainnet at `0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c` (transaction `0xb968ea2a112c42355b6da22472b61639639b9a12a54ebca7933365a54e911bf4`, block `137350966`).
@@ -33,7 +33,7 @@
 
 1. Create a Binance Web3 API project and keep its key and secret in the local `.env`; never put the secret in browser code or a public repository.
 2. Run `pnpm dev`. The server ranks up to five Binance Alpha tokens by positive 24-hour price change and scans their Whale Holder / Smart Money activity. It selects the top five wallets and auto-follows the highest net buyer.
-3. For the fastest exchange catalysts, configure a separate read-only Binance Exchange API key for the official announcements WebSocket and an Upbit API key for its announcement WebSocket. Binance Futures live contracts are also checked through a public endpoint every 20 seconds. Never grant trading or withdrawal permissions to announcement-feed keys.
+3. Listing catalysts include the public New Listings Feed Telegram channel (polled every 30 seconds), Binance's official announcement WebSocket, Upbit's announcement WebSocket, and Binance Futures live-contract checks every 20 seconds. The official Binance and Upbit push feeds need their own credentials; never grant trading or withdrawal permissions to announcement-feed keys. Verify Telegram community alerts against the linked exchange notice.
 4. Confirm real API responses and inspect the source transactions before presenting the feed. This provider-based detector covers the selected top-growing Alpha tokens; it does not independently reconstruct all swaps or verify wallet profitability.
 5. `WhaleProfileRegistry` is deployed at `0x18F685ed5D0daB2dF5DF988bdf1Bc3EE67A6c86c` on BNB Smart Chain mainnet. Constructor argument: official Agent ID contract `0x60b9262456de011f7d15a54cdd8c48baaa8b022f`. Transaction: `0xb968ea2a112c42355b6da22472b61639639b9a12a54ebca7933365a54e911bf4`.
 6. The source and compiler settings are verified on BscScan with an exact match.
