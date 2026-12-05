@@ -4,6 +4,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createGzip } from 'node:zlib';
 import WebSocket from 'ws';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
@@ -806,13 +807,19 @@ async function serveStatic(request, response, pathname) {
     '.webp': 'image/webp',
     '.woff2': 'font/woff2',
   };
+  const compressible = /\.(?:css|html|js|svg)$/i.test(filePath);
+  const gzip = compressible && /\bgzip\b/i.test(String(request.headers['accept-encoding'] || ''));
   response.writeHead(200, {
     'Content-Type': contentTypes[extname(filePath)] || 'application/octet-stream',
     'Cache-Control': filePath.endsWith('index.html') ? 'no-cache' : 'public, max-age=300',
+    ...(compressible ? { Vary: 'Accept-Encoding' } : {}),
+    ...(gzip ? { 'Content-Encoding': 'gzip' } : {}),
     'X-Content-Type-Options': 'nosniff',
   });
   if (request.method === 'HEAD') { response.end(); return; }
-  createReadStream(filePath).pipe(response);
+  const fileStream = createReadStream(filePath);
+  if (gzip) fileStream.pipe(createGzip()).pipe(response);
+  else fileStream.pipe(response);
 }
 
 const server = createServer(async (request, response) => {
