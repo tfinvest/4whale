@@ -30,6 +30,8 @@ let refreshInFlight = false;
 let watchlist = readSavedWatchlist();
 let watchlistTouched = watchlist.length > 0;
 let profileStatus = 'Connect a wallet with an Agent ID to save your profile.';
+let minSignalCount = 2;
+let maxTradeUsd = 25;
 
 function readSavedWatchlist() {
   try {
@@ -159,6 +161,12 @@ function renderAlphaSection() {
   const empty = dataState === 'loading' ? 'Loading the Binance Alpha movers feed…' : dataState === 'error' ? 'The Alpha movers feed could not be loaded. Try refresh.' : 'No positive-growth Binance Alpha tokens passed the current liquidity and volume filters.';
   return `<section id="alpha-movers" class="section alpha-section"><div class="section-head"><div><div class="eyebrow">BINANCE WEB3 API · 24H PRICE CHANGE</div><h2>Top 5 Binance Alpha movers</h2><p>Highest positive 24-hour price changes, filtered for at least $10,000 volume and the configured minimum liquidity. The ranking updates with the whale scan.</p></div><span class="agent-badge">${alphaLeaders.length}/5 · LIVE</span></div><div class="alpha-grid">${alphaLeaders.length ? alphaLeaders.map(alphaCard).join('') : `<div class="empty-state">${escapeHtml(empty)}</div>`}</div></section>`;
 }
+function renderWatchlistSection() {
+  const rows = whales.length
+    ? whales.map(walletRow).join('')
+    : `<div class="empty-state">${escapeHtml(emptyState())}</div>`;
+  return `<section id="watchlist" class="section watchlist-section"><div class="section-head"><div><div class="eyebrow">AGENT ID STRATEGY</div><h2>Choose the wallets you follow</h2><p>The live candidates below can seed your list. Edit addresses and save a capped profile on BNB Smart Chain; saving never places a trade.</p></div><span class="agent-badge">${watchlist.length} WATCHED</span></div><div class="watch-layout"><div class="watch-table"><div class="table-head"><span>Wallet / tags</span><span>Classification</span><span>24H net buys</span><span></span></div>${rows}</div><aside class="settings"><h3>Strategy profile</h3><label>Watched wallet addresses<textarea id="watch-addresses" rows="5" placeholder="One 0x address per line">${escapeHtml(watchlist.join('\n'))}</textarea><small>Up to 20 unique addresses. The top five live candidates fill an empty list.</small></label><label>Minimum confirming wallets<select id="min-count">${[1, 2, 3, 4, 5].map((count) => `<option value="${count}" ${count === minSignalCount ? 'selected' : ''}>${count}</option>`).join('')}</select></label><label>Maximum proposed order size (USD)<input id="max-size" type="number" min="1" max="500" step="1" value="${maxTradeUsd}"><small>Saved as a limit in your on-chain profile. 4Whale does not execute orders.</small></label><button id="save" class="save">Save profile on-chain</button><p id="status" class="status">${escapeHtml(profileStatus)}</p></aside></div></section>`;
+}
 function renderNewsSection() {
   const upbit = newsSources.upbit;
   const binanceAnnouncements = newsSources.binanceAnnouncements;
@@ -191,6 +199,7 @@ function render() {
     ${renderFollowedWallet()}
     ${renderAlphaSection()}
     ${renderNewsSection()}
+    ${renderWatchlistSection()}
     <section id="signals" class="section"><div class="section-head"><div><div class="eyebrow">BINANCE WEB3 API · TAGGED WALLET TRADES</div><h2>Recent whale signals</h2><p>24-hour net buys from addresses Binance labels Whale Holder or Smart Money. Binance Alpha coins such as BTW and ARIA are prioritized when tagged Alpha.</p></div><button class="subtle" id="refresh">↻ Refresh</button></div><div class="signal-grid">${signals.length ? signals.map(signalCard).join('') : `<div class="empty-state">${escapeHtml(emptyState())}</div>`}</div><div class="note"><span>ⓘ</span> ${escapeHtml(liveMessage)} Binance's wallet labels and trade feed can be incomplete or delayed. Signals are informational and are not investment advice.</div></section>
     <section id="how" class="how"><div class="eyebrow">BUILT AROUND YOUR ID</div><h2>Signal first. You decide.</h2><div class="steps"><div><b>01</b><h3>Discover</h3><p>Rank Binance Alpha tokens by positive 24-hour price change, liquidity and volume.</p></div><div><b>02</b><h3>Filter</h3><p>Keep recent tagged buys from the top five Binance Whale Holder and Smart Money wallets.</p></div><div><b>03</b><h3>Watch catalysts</h3><p>Read Upbit listing notices and newly live Binance USDT perpetual contracts alongside matching Alpha tokens.</p></div><div><b>04</b><h3>Confirm</h3><p>Save a capped strategy profile. 4Whale never places a trade silently.</p></div></div><div class="disclaimer">Risk notice: Whale labels, price moves and exchange notices do not predict future performance. Wallets may hedge, transfer assets, or exit quickly. Token trading can result in loss. 4Whale signals are not investment advice.</div></section>
   </main><footer><span>4Whale © 2026</span><span>Binance Web3 API · BNB Chain · Agent ID</span><span>Signals only · no automated trades</span></footer>
@@ -210,6 +219,8 @@ function bind() {
       button.textContent = added ? 'Added' : 'Add';
     });
   };
+  $('#min-count').onchange = (event) => { minSignalCount = Number(event.target.value); };
+  $('#max-size').oninput = (event) => { maxTradeUsd = Number(event.target.value); };
   document.querySelectorAll('[data-add]').forEach((button) => button.onclick = () => {
     const address = button.dataset.add;
     if (!watchlist.some((item) => item.toLowerCase() === address.toLowerCase()) && watchlist.length < 20) watchlist.push(address);
