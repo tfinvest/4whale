@@ -60,6 +60,11 @@ let futuresEvents = [];
 let futuresCheckedAt = 0;
 let futuresError = '';
 let newsInFlight = null;
+let telegramEvents = [];
+let telegramCheckedAt = 0;
+let telegramLastMessageAt = null;
+let telegramError = '';
+let telegramInFlight = null;
 
 function boundedInt(value, fallback, min, max) {
   const number = Number.parseInt(value, 10);
@@ -413,6 +418,106 @@ function alphaMatchesIn(text) {
     return new RegExp(`(^|[^A-Z0-9])${escaped}([^A-Z0-9]|$)`).test(normalized);
   });
 }
+function decodeHtmlEntities(value) {
+  return String(value || '')
+    .replace(/&#(?:x([\da-f]{1,6})|(\d{1,7}));/gi, (_match, hex, decimal) => {
+      const point = Number.parseInt(hex || decimal, hex ? 16 : 10);
+      try { return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : ''; } catch { return ''; }
+    })
+    .replace(/&(?:amp|lt|gt|quot|apos|nbsp);/gi, (entity) => ({
+      '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&nbsp;': ' ',
+    })[entity.toLowerCase()] || entity);
+}
+function telegramText(markup) {
+  return decodeHtmlEntities(String(markup || '')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/p\s*>/gi, ' ')
+    .replace(/<[^>]*>/g, ' '))
+    .replace(/[\u00a0\s]+/g, ' ')
+    .trim()
+    .slice(0, 500);
+}
+function allowedListingReference(value) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    const trustedHosts = [
+      'binance.com', 'upbit.com', 'bithumb.com', 'bybit.com', 'okx.com', 'gate.com', 'kucoin.com',
+      'coinbase.com', 'bitget.com', 'kraken.com', 'mexc.com', 'htx.com', 'bitmart.com', 'crypto.com',
+      'newlistings.pro', 'lighter.xyz', 'hyperliquid.xyz', 'backpack.exchange', 'bingx.com',
+    ];
+    return url.protocol === 'https:' && trustedHosts.some((domain) => host === domain || host.endsWith(`.${domain}`))
+      ? url.toString()
+      : '';
+  } catch { return ''; }
+}
+function parseTelegramListingEvents(html) {
+  const starts = [...html.matchAll(/<div\b[^>]*class=["'][^"']*\btgme_widget_message_wrap\b[^"']*["'][^>]*>/gi)];
+  const events = [];
+  for (let index = 0; index < starts.length && events.length < 25; index += 1) {
+    const chunk = html.slice(starts[index].index, starts[index + 1]?.index ?? html.length);
+    const post = chunk.match(/data-post=["']NewListingsFeed\/(\d+)["']/i);
+    const content = chunk.match(/<div\b[^>]*class=["'][^"']*\btgme_widget_message_text\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
+    if (!post || !content) continue;
+    const title = telegramText(content[1]).replace(/\s*[・·]+\s*$/u, '').trim();
+    if (!title || !/(?:\blisted\b|\blisting\b|\blive on\b)/i.test(title)) continue;
+    const time = chunk.match(/<time\b[^>]*datetime=["']([^"']+)["']/i);
+    const parsedAt = Date.parse(decodeHtmlEntities(time?.[1] || ''));
+    const publishedAt = Number.isFinite(parsedAt) ? parsedAt : Date.now();
+    const links = [...chunk.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>/gi)];
+    let referenceUrl = '';
+    for (const link of links) {
+      referenceUrl = allowedListingReference(decodeHtmlEntities(link[1]));
+      if (referenceUrl && !new URL(referenceUrl).hostname.endsWith('newlistings.pro')) break;
+    }
+    const lowerTitle = title.toLowerCase();
+    const kind = /delist|delisting/.test(lowerTitle)
+      ? 'Delisting alert'
+      : /binance alpha/.test(lowerTitle)
+        ? 'Binance Alpha listing alert'
+        : /\bperps?\b|perpetual/.test(lowerTitle)
+          ? 'Perpetual listing alert'
+          : 'Spot listing alert';
+    const id = `telegram-new-listings:${post[1]}`;
+    events.push({
+      id,
+      source: 'Telegram · New Listings Feed',
+      kind,
+      title,
+      url: `https://t.me/NewListingsFeed/${post[1]}`,
+      referenceUrl,
+      publishedAt,
+      alphaSymbols: alphaMatchesIn(title),
+      summary: 'Community listing alert. Confirm the details with the exchange notice before acting.',
+    });
+  }
+  return events;
+}
+async function refreshTelegramListings() {
+  if (Date.now() - telegramCheckedAt < 30000) return;
+  if (telegramInFlight) return telegramInFlight;
+  telegramInFlight = (async () => {
+    try {
+      const response = await fetch('https://t.me/s/NewListingsFeed', {
+        headers: { 'User-Agent': '4Whale/1.0 (+public listing feed)' },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw new Error('Telegram returned a non-success response');
+      const html = (await response.text()).slice(0, 2_000_000);
+      const parsed = parseTelegramListingEvents(html);
+      if (!parsed.length) throw new Error('No Telegram listing posts could be parsed');
+      telegramEvents = parsed;
+      telegramLastMessageAt = new Date(Math.max(...parsed.map((event) => event.publishedAt))).toISOString();
+      telegramError = '';
+    } catch {
+      telegramError = 'Public Telegram channel could not be refreshed; showing the last cached posts if available.';
+    } finally {
+      telegramCheckedAt = Date.now();
+      telegramInFlight = null;
+    }
+  })();
+  return telegramInFlight;
+}
 function classifyUpbitNotice(notice) {
   const text = `${notice.title || ''} ${notice.body || ''}`.toLowerCase();
   if (/delist|trading support (?:termination|end)|거래지원\s*종료|거래 종료|상장폐지/.test(text)) return 'Upbit delisting';
@@ -610,8 +715,13 @@ async function refreshFuturesListings() {
 async function getNewsData() {
   if (newsInFlight) return newsInFlight;
   newsInFlight = (async () => {
-    await refreshFuturesListings();
-    const events = [...upbitEvents, ...binanceAnnouncementEvents, ...futuresEvents]
+    await Promise.all([refreshFuturesListings(), refreshTelegramListings()]);
+    const events = [
+      ...upbitEvents,
+      ...binanceAnnouncementEvents,
+      ...futuresEvents,
+      ...telegramEvents.map((event) => ({ ...event, alphaSymbols: alphaMatchesIn(event.title) })),
+    ]
       .sort((a, b) => b.publishedAt - a.publishedAt)
       .slice(0, 40);
     const upbitConfigured = Boolean(UPBIT_ACCESS_KEY && UPBIT_SECRET_KEY);
@@ -637,6 +747,12 @@ async function getNewsData() {
           status: futuresError ? 'unavailable' : 'connected',
           checkedAt: futuresCheckedAt ? new Date(futuresCheckedAt).toISOString() : null,
           message: futuresError || 'New contracts are detected from the public exchange-info feed.',
+        },
+        telegram: {
+          status: telegramError ? 'unavailable' : telegramEvents.length ? 'connected' : 'connecting',
+          checkedAt: telegramCheckedAt ? new Date(telegramCheckedAt).toISOString() : null,
+          lastMessageAt: telegramLastMessageAt,
+          message: telegramError || 'Public New Listings Feed channel checked every 30 seconds. Telegram alerts are community sourced.',
         },
       },
     };
